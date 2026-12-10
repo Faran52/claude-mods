@@ -1,0 +1,6 @@
+# Private working notes
+RESUME-mods.md
+review-*.md
+# Written by the engine on load
+*/.claude-plugin/types/
+.DS_Store

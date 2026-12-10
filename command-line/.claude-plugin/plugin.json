@@ -1,0 +1,9 @@
+{
+  "name": "command-line",
+  "version": "0.1.0",
+  "description": "Adds $.commandLine: reads a shell command line the way bash or PowerShell runs it (quotes, heredocs, wrappers, nested shells) so guards judge real commands, not text",
+  "types": "./types/index.d.ts",
+  "author": {
+    "name": "Faran Ali"
+  }
+}

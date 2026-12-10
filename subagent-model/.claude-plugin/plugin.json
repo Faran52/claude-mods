@@ -1,0 +1,8 @@
+{
+  "name": "subagent-model",
+  "version": "0.2.0",
+  "description": "Shows each subagent's model on its agent row",
+  "author": {
+    "name": "Faran Ali"
+  }
+}

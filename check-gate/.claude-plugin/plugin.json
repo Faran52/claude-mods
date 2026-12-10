@@ -1,0 +1,12 @@
+{
+  "name": "check-gate",
+  "version": "0.2.0",
+  "description": "Holds commits until the project check has passed on the current files, unless git's own pre-commit hook already runs it, and shows the check state above the prompt",
+  "types": "./types/index.d.ts",
+  "dependencies": [
+    "command-line"
+  ],
+  "author": {
+    "name": "Faran Ali"
+  }
+}

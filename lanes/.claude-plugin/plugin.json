@@ -1,0 +1,12 @@
+{
+  "name": "lanes",
+  "version": "0.3.0",
+  "description": "Coordinator and lane-agent rules as checks for projects with a .claude/status ledger: agent caps, brief checks, foreground long runs, a one-day Confluence cache, the ledger reloaded after compaction, and a status band",
+  "types": "./types/index.d.ts",
+  "dependencies": [
+    "command-line"
+  ],
+  "author": {
+    "name": "Faran Ali"
+  }
+}

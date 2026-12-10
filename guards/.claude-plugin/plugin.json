@@ -1,0 +1,11 @@
+{
+  "name": "guards",
+  "version": "0.2.0",
+  "description": "Refuses git stash, reset, --amend, --no-verify and whole-tree adds however they are spelled, commits without a -F message file or with attribution lines, and Sonnet agents on anything but read-only sweeps",
+  "dependencies": [
+    "command-line"
+  ],
+  "author": {
+    "name": "Faran Ali"
+  }
+}
