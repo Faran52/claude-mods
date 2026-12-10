@@ -42,10 +42,13 @@ const readOr = async ($: Engine, path: string) => {
 
 // A project whose own git safety hook (linteljs's) already refuses stash, reset, --amend, --no-verify and a
 // whole-tree add: those rules step aside there; the commit-message rules still apply.
+const LINTELJS_GUARDS = /"linteljs@[^"]*"\s*:\s*true|"command"\s*:\s*"[^"]*gitSafetyGuardHook/
+
 const projectGuardsGit = ($: Engine, root: string) =>
   cached($, `project-guard:${root}`, async () => {
     const settings = await readOr($, `${root}/.claude/settings.json`)
-    return settings !== undefined && /"command"\s*:\s*"[^"]*gitSafetyGuardHook/.test(settings)
+    // linteljs runs the same git rules, from its plugin or from a settings hook that starts its script.
+    return settings !== undefined && LINTELJS_GUARDS.test(settings)
   })
 
 const join = (base: string, path: string) => (path.startsWith('/') ? path : `${base}/${path}`)

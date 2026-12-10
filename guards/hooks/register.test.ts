@@ -88,6 +88,12 @@ test('a linteljs project keeps its own git rules; the commit rules still apply',
   expect((await bash($, 'git commit -m "msg"')).deny).toMatch(/-F <file>/)
 })
 
+test('a project that enables the linteljs plugin keeps its git rules too', async ($, on) => {
+  fake(on, { '/repo/.claude/settings.json': '{ "enabledPlugins": { "linteljs@linteljs": true } }' })
+  expect((await bash($, 'git stash')).result).toBe('ran')
+  expect((await bash($, 'git commit -m "msg"')).deny).toMatch(/-F <file>/)
+})
+
 test('a guard that throws refuses the call', async ($, on) => {
   fake(on, {}, {}, true)
   expect((await bash($, 'git status')).deny).toMatch(/guard failed/)

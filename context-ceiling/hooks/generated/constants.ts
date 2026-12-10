@@ -27,3 +27,16 @@ export const BADGE_COLOURS = {
 
 // 256-colour code for the model badge: steel blue, apart from the context colours.
 export const MODEL_BADGE_COLOUR = 110;
+
+// What a check that could not run says: the call is refused rather than let through unchecked.
+export const CHECK_FAILED = 'linteljs could not check this call, so it was refused. Try it again.';
+
+// The engine's file calls make no folder, remove nothing and copy no bytes, so those few go to Node, which every
+// project the checks guard already runs on.
+export const FILE_OPERATION = [
+  'const fs = require("node:fs");',
+  'const [operation, from, to] = process.argv.slice(1);',
+  'if (operation === "mkdir") fs.mkdirSync(from, { recursive: true });',
+  'if (operation === "rm") fs.rmSync(from, { force: true });',
+  'if (operation === "cp") fs.copyFileSync(from, to);',
+].join(' ');

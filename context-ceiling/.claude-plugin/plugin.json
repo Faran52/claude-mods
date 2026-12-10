@@ -1,6 +1,6 @@
 {
   "name": "context-ceiling",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Holds each subagent under a context ceiling (per agent type if set), warns the main session at its own handoff point and keeps it working; the linteljs plugin's ceiling, for every project",
   "types": "./types/index.d.ts",
   "userConfig": {
