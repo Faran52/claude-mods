@@ -173,9 +173,8 @@ const liveAgents = async ($: Engine, p: Project, sonnet: boolean) =>
 // its slot from the check until it has started, so the cap holds for parallel calls too.
 const starting = { opus: 0, sonnet: 0 }
 
-// Whether the main loop's context has been measured since the last compaction, whether the compaction hook put the
-// record back itself, and whether the record is still owed.
-const record = { measured: false, restored: false, owed: false }
+// Whether the main loop's context has been measured since the last compaction, and whether the record is still owed.
+const record = { measured: false, owed: false }
 
 const recordText = async ($: Engine, p: Project) => {
   const [status, ledger] = await Promise.all([
@@ -436,23 +435,13 @@ export const register: Register = on => {
     return ran
   })
 
-  // A compaction drops nuance; the ledger and status files are the record, so they come back whole.
-  on('session.compact', async ($, e, next) => {
-    const done = await next(e)
-    if (e.agentId !== undefined || done.messages === undefined) return done
-    const p = await projectOf($)
-    if (p === null) return done
-    record.restored = true
-    return { ...done, messages: [...done.messages, { role: 'user', text: await recordText($, p), toolUses: [] }] }
-  })
-
-  // A plugin above this one can send session.compact on past the hook above. The main loop's first step after a
-  // compaction has no measured context yet, so that step marks the record as owed when the hook did not restore it.
+  // A compaction drops nuance; the ledger and status files are the record, so they come back whole. Where an
+  // organization manages Claude Code, session.compact passes over installed plugins, so the compaction is read from
+  // the main loop's first step after it, which has no measured context yet.
   on('turn.step', async function* ($, e, next) {
     if (e.agentId === undefined) {
       const { context } = await $.session.usage()
-      if (context.tokens === undefined && record.measured) record.owed = !record.restored
-      if (context.tokens === undefined) record.restored = false
+      if (context.tokens === undefined && record.measured) record.owed = true
       record.measured = context.tokens !== undefined
     }
     return yield* next(e)

@@ -34,17 +34,11 @@ export const register: Register = (on) => {
     return started;
   });
 
-  // The context moves only when the main loop takes a step or compacts, so the badge follows those, not a timer.
+  // The context moves only when the main loop takes a step, so the badge follows steps and turn ends, not a timer.
   on('turn.step', async function* ($, e, next) {
     const stepped = yield* next(e);
     if (e.agentId === undefined) await refresh($);
     return stepped;
-  });
-
-  on('session.compact', async ($, e, next) => {
-    const done = await next(e);
-    if (e.agentId === undefined) await refresh($);
-    return done;
   });
 
   on('turn.complete', async ($, e, next) => {

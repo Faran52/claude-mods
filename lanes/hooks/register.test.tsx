@@ -228,16 +228,6 @@ test('a draft read for an edit is never cached', async ($, on) => {
   expect(fetches).toBe(2)
 })
 
-test('after a compaction the main conversation gets STATUS.md and LEDGER.md back whole', async ($, on) => {
-  fakeProject(on)
-  on('session.compact', () => ({ messages: [{ role: 'user', text: 'summary', toolUses: [] }] }))
-  const done = await $.session.compact({ trigger: 'manual', messages: [{ role: 'user', text: 'old', toolUses: [] }] })
-  const texts = (done.messages ?? []).map(m => m.text)
-  expect(texts[0]).toBe('summary')
-  expect(texts[1]).toContain('| L-2 | two |')
-  expect(texts[1]).toContain('| P-03 | c |')
-})
-
 test('the band counts the ledger and the live agents, and hides under a survey', async ($, on) => {
   fakeProject(on, { agents: [{ status: 'running', type: 'opus-medium' }, { status: 'idle', type: 'opus-medium' }] })
   on('turn.complete', () => ({ text: '' }))
@@ -391,7 +381,7 @@ test('agents started side by side cannot pass the cap together', async ($, on) =
   expect(results.filter(r => /already running/.test(r.deny ?? '')).length).toBe(1)
 })
 
-test('a compaction whose hook was skipped brings the record back on the next main tool result', async ($, on) => {
+test('after a compaction the next main tool result brings STATUS.md and LEDGER.md back whole; earlier and later results do not on the next main tool result', async ($, on) => {
   fakeProject(on)
   const usage = { tokens: 50_000 as number | undefined }
   on('session.usage', () => ({ value: { context: { tokens: usage.tokens } } as never }))
@@ -411,5 +401,6 @@ test('a compaction whose hook was skipped brings the record back on the next mai
   const later = await $.tool.call({ tool: 'Bash', command: 'ls' })
   expect(before.context ?? []).toEqual([])
   expect((after.context ?? []).join('\n')).toContain('| L-2 | two |')
+  expect((after.context ?? []).join('\n')).toContain('| P-03 | c |')
   expect(later.context ?? []).toEqual([])
 })

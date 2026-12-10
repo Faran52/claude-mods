@@ -109,7 +109,7 @@ for (const value of ['', 'many', '0', '-5']) {
   });
 }
 
-test('sets no timer: it refreshes on main-loop steps, compactions and turn ends', async ($, on) => {
+test('sets no timer: it refreshes on main-loop steps and turn ends', async ($, on) => {
   const session = fakeSession(on);
   await start($);
   expect(session.timers).toEqual([]);
