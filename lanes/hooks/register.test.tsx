@@ -121,6 +121,20 @@ test('a project without a ledger is not touched', async ($, on) => {
   expect(seen.timeout).toBe(undefined)
 })
 
+for (const command of ['scripts/lane.sh check | tail', 'cd wt && bash lane.sh test a|head', 'A=1 ./lane.sh check | tail'])
+  test(`piping the wrapper is refused, in the main session too: ${command}`, async ($, on) => {
+    fakeProject(on)
+    on('tool.call', { tool: 'Bash' }, () => ({ result: 'ran' }))
+    expect((await $.tool.call({ tool: 'Bash', command })).deny).toMatch(/never pipe lane\.sh/)
+  })
+
+for (const command of ['grep -rn "lane.sh" docs | head', 'cat scripts/lane.sh | wc -l', 'lane.sh check || echo failed', 'lane.sh check "a|b"'])
+  test(`naming the wrapper, or running it unpiped, passes: ${command}`, async ($, on) => {
+    fakeProject(on)
+    on('tool.call', { tool: 'Bash' }, () => ({ result: 'ran' }))
+    expect((await $.tool.call({ tool: 'Bash', command })).result).toBe('ran')
+  })
+
 for (const command of ['git push origin x', 'git -C wt push', 'sh ~/s/with-native-lock.sh dart analyze', 'lane.sh check|tail'])
   test(`a lane is refused: ${command}`, async ($, on) => {
     fakeProject(on)

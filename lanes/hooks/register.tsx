@@ -144,6 +144,27 @@ const projectOf = async ($: Engine): Promise<Project | null> => {
 
 const commandsOf = async ($: Engine, command: string) => (await $.commandLine.parse(command)) ?? []
 
+const SHELLS = new Set(['bash', 'sh', 'zsh'])
+
+// `scripts/x.sh …`, `bash x.sh …` and `A=1 x.sh …` run the wrapper; `grep x.sh notes` only names it.
+const runsWrapper = (tokens: readonly string[], wrapper: string) => {
+  const words = tokens.filter((t, i) => i > 0 || !/^[A-Za-z_]\w*=/.test(t))
+  const program = words[0] === undefined ? '' : baseName(words[0])
+  const script = SHELLS.has(program) ? words[1] : words[0]
+  return script !== undefined && baseName(script) === wrapper
+}
+
+// Piped only where a command runs the wrapper and a lone `|` follows it in that same command; the parser does not keep
+// the separators, so the text says which command the pipe belongs to.
+const pipesWrapper = async ($: Engine, p: Project, command: string) => {
+  const wrapper = p.wrapper
+  if (wrapper === undefined || !command.includes(wrapper)) return false
+  const runs = (await commandsOf($, command)).some(({ tokens }) => runsWrapper(tokens, wrapper))
+  if (!runs) return false
+  const start = '(?:^|[\\n;&|(]|\\$\\()\\s*(?:[A-Za-z_]\\w*=\\S*\\s+)*(?:(?:ba|z)?sh\\s+)?(?:\\S*/)?'
+  return new RegExp(`${start}${escaped(wrapper)}\\b[^\\n;&|'"]*\\|(?!\\|)`).test(command)
+}
+
 // The lock is for native builds alone: on the command line, or inside the script it wraps.
 const locksNativeRun = async ($: Engine, p: Project, command: string, cwd: string) => {
   if (p.native?.test(command) === true) return true
@@ -338,7 +359,7 @@ export const register: Register = on => {
     const cwd = await $.session.cwd()
     const breach = await ledgerBreach($, e.command, p, cwd)
     if (breach !== null) return { deny: `${$.plugin.name}: ${breach}.` }
-    if (p.wrapper !== undefined && new RegExp(`${escaped(p.wrapper)}\\b[^\\n;&|'"]*\\|(?!\\|)`).test(e.command))
+    if (await pipesWrapper($, p, e.command))
       return { deny: `${$.plugin.name}: never pipe ${p.wrapper}; it prints its own short summary and exit line, and a pipe hides its exit code.` }
     if (e.agentId === undefined) return next(e)
     const gits = await $.commandLine.git(e.command)
