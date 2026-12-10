@@ -20,8 +20,6 @@ Claude Code mods: hooks modules that check and shape what Claude does. Each fold
 | `subagent-model` | Adds each subagent's model to its row. | none |
 | `format-on-edit` | Runs the project's formatter on each file Claude edits or writes. | `FORMAT_ON_EDIT`: JSON list of `{ "match", "skip", "run" }`, globs on the project-relative path, `{file}` in `run` for the file |
 
-The marketplace also lists the `linteljs` plugin from its own repository.
-
 ## Generated files
 
 `command-line/hooks/generated/` and `context-ceiling/hooks/generated/` are written from linteljs, their one source,

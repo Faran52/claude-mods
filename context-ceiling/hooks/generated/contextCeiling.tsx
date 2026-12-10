@@ -68,9 +68,31 @@ const limitsIn = async ($: EngineInterface, options: Limits, isMain: boolean): P
 };
 
 // A project may give agent types a ceiling of their own (`CONTEXT_CEILING_BY_TYPE`, JSON of type to tokens, `"*"` for
-// the rest),
-// warned 20K before it: cheaper models can read further for the same cost.
+// the rest), warned 20K before it: cheaper models can read further for the same cost.
 const TYPE_WARN_MARGIN = 20_000;
+
+const isCeiling = (entry: [string, unknown]): entry is [string, number] => {
+  const [, tokens] = entry;
+
+  return typeof tokens === 'number' && Number.isInteger(tokens) && tokens > 0;
+};
+
+// A table that does not parse, or an entry that is not a whole number of tokens, is left out, never guessed at.
+const ceilingsIn = (text: string): ReadonlyMap<string, number> => {
+  try {
+    const parsed: unknown = JSON.parse(text);
+
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return new Map();
+    }
+
+    const ceilings = new Map(Object.entries(parsed).filter(isCeiling));
+
+    return ceilings;
+  } catch {
+    return new Map();
+  }
+};
 
 const typedLimitsIn = async ($: EngineInterface, limits: Limits, agentId: string | undefined): Promise<Limits> => {
   const byType = agentId === undefined ? undefined : await $.env.get('CONTEXT_CEILING_BY_TYPE');
@@ -79,19 +101,13 @@ const typedLimitsIn = async ($: EngineInterface, limits: Limits, agentId: string
     return limits;
   }
 
-  let table: Record<string, unknown>;
-
-  try {
-    table = JSON.parse(byType) as Record<string, unknown>;
-  } catch {
-    return limits;
-  }
+  const ceilings = ceilingsIn(byType);
 
   // `"*"` is the ceiling of every type the table does not name.
   const agent = (await $.agent.list()).find((listed) => listed.id === agentId);
-  const tokens = agent === undefined ? undefined : table[agent.type] ?? table['*'];
+  const tokens = agent === undefined ? undefined : ceilings.get(agent.type) ?? ceilings.get('*');
 
-  if (typeof tokens !== 'number' || !Number.isInteger(tokens) || tokens <= 0) {
+  if (tokens === undefined) {
     return limits;
   }
 

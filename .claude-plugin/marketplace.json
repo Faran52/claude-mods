@@ -1,19 +1,48 @@
 {
   "name": "claude-mods",
-  "owner": { "name": "Faran Ali" },
+  "owner": {
+    "name": "Faran Ali"
+  },
   "plugins": [
-    { "name": "command-line", "source": "./command-line", "description": "Adds $.commandLine: reads a shell line the way the shell runs it, for guards that judge real commands" },
-    { "name": "guards", "source": "./guards", "description": "Refuses unsafe git however it is spelled, commits without a -F message or with attribution lines, and Sonnet agents outside read-only sweeps" },
-    { "name": "check-gate", "source": "./check-gate", "description": "Holds commits until the project check passed on the current files, unless git's own pre-commit hook runs it" },
-    { "name": "lanes", "source": "./lanes", "description": "Coordinator and lane-agent rules for projects that keep a .claude/status ledger" },
-    { "name": "context-ceiling", "source": "./context-ceiling", "description": "Holds subagents under a context ceiling and warns the main session, for projects without the linteljs plugin" },
-    { "name": "main-context", "source": "./main-context", "description": "Shows the main session's context size and model beside the prompt" },
-    { "name": "subagent-model", "source": "./subagent-model", "description": "Names each subagent's model on its row" },
-    { "name": "format-on-edit", "source": "./format-on-edit", "description": "Runs the project's own formatter on each edited file, by pattern" },
     {
-      "name": "linteljs",
-      "source": { "source": "git-subdir", "url": "https://github.com/Faran52/linteljs.git", "path": "packages/create/templates/project/plugins/linteljs", "ref": "main" },
-      "description": "LintelJS project standards and safety hooks"
+      "name": "command-line",
+      "source": "./command-line",
+      "description": "Adds $.commandLine: reads a shell line the way the shell runs it, for guards that judge real commands"
+    },
+    {
+      "name": "guards",
+      "source": "./guards",
+      "description": "Refuses unsafe git however it is spelled, commits without a -F message or with attribution lines, and Sonnet agents outside read-only sweeps"
+    },
+    {
+      "name": "check-gate",
+      "source": "./check-gate",
+      "description": "Holds commits until the project check passed on the current files, unless git's own pre-commit hook runs it"
+    },
+    {
+      "name": "lanes",
+      "source": "./lanes",
+      "description": "Coordinator and lane-agent rules for projects that keep a .claude/status ledger"
+    },
+    {
+      "name": "context-ceiling",
+      "source": "./context-ceiling",
+      "description": "Holds subagents under a context ceiling and warns the main session, for projects without the linteljs plugin"
+    },
+    {
+      "name": "main-context",
+      "source": "./main-context",
+      "description": "Shows the main session's context size and model beside the prompt"
+    },
+    {
+      "name": "subagent-model",
+      "source": "./subagent-model",
+      "description": "Names each subagent's model on its row"
+    },
+    {
+      "name": "format-on-edit",
+      "source": "./format-on-edit",
+      "description": "Runs the project's own formatter on each edited file, by pattern"
     }
   ]
 }
