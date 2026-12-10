@@ -4,5 +4,6 @@
   "description": "Runs the project's own formatter on each file Claude edits or writes, by file pattern, as the project's settings name it; never blocks an edit",
   "author": {
     "name": "Faran Ali"
-  }
+  },
+  "license": "MIT"
 }

@@ -15,6 +15,11 @@ const LINES: Record<string, Read> = {
   'git commit -Fm.txt': { git: [{ subcommand: 'commit', args: ['-Fm.txt'] }] },
   'git commit -F /tmp/msg': { git: [{ subcommand: 'commit', args: ['-F', '/tmp/msg'] }] },
   'git -C sub commit --file m.txt': { git: [{ subcommand: 'commit', args: ['--file', 'm.txt'], directory: 'sub' }] },
+  'git config core.bare true': { git: [{ subcommand: 'config', args: ['core.bare', 'true'] }] },
+  'git config --bool core.bare yes': { git: [{ subcommand: 'config', args: ['--bool', 'core.bare', 'yes'] }] },
+  'git config core.bare false': { git: [{ subcommand: 'config', args: ['core.bare', 'false'] }] },
+  'git fetch --update-head-ok . lane:dev': { git: [{ subcommand: 'fetch', args: ['--update-head-ok', '.', 'lane:dev'] }] },
+  'git fetch . lane:dev': { git: [{ subcommand: 'fetch', args: ['.', 'lane:dev'] }] },
   'git commit -- -m': { git: [{ subcommand: 'commit', args: ['-F', 'm.txt', '--', '-m'] }] },
   'git "unreadable': { git: undefined, unsafe: 'The git safety guard could not read this command.' },
 }
@@ -52,13 +57,16 @@ for (const [command, reason] of [
   ['git commit -am x', /-F <file>/],
   ['git commit -F -', /standard input/],
   ['git commit --file=/dev/stdin', /standard input/],
+  ['git config core.bare true', /merge --ff-only/],
+  ['git config --bool core.bare yes', /merge --ff-only/],
+  ['git fetch --update-head-ok . lane:dev', /merge --ff-only/],
 ] as const)
   test(`denies ${command}`, async ($, on) => {
     fake(on)
     expect((await bash($, command)).deny).toMatch(reason)
   })
 
-for (const command of ['git status', 'git commit -Fm.txt', 'git commit -F /tmp/msg', 'git commit -- -m', 'ls -la'])
+for (const command of ['git config core.bare false', 'git fetch . lane:dev', 'git status', 'git commit -Fm.txt', 'git commit -F /tmp/msg', 'git commit -- -m', 'ls -la'])
   test(`allows ${command}`, async ($, on) => {
     fake(on)
     expect((await bash($, command)).result).toBe('ran')

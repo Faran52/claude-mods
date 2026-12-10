@@ -13,6 +13,9 @@ const ATTRIBUTION_LINE =
 const SONNET =
   'Sonnet agents take no code, tests, docs or Notion work. Do it in the main session, or start the brief with "Read-only QA:" (a sweep that edits nothing and writes findings to a local file) or "Housekeeping:" (machine cleanup outside any repo).'
 
+const CHECKOUT_BEHIND =
+  'that lets a branch move while its checkout keeps the old files (`core.bare true`, `fetch --update-head-ok`). Move a checked-out branch inside its checkout: `git merge --ff-only <branch>`.'
+
 const ATTRIBUTION = /co-authored-by|claude-session|claude\.ai\/code|generated with/i
 const READ_ONLY_TYPES = new Set(['claude-code-guide', 'Explore', 'Plan', 'statusline-setup', 'web-fetch'])
 const READ_ONLY_BRIEF = /^(?:Read-only QA|Housekeeping):/
@@ -77,6 +80,17 @@ const commitReason = async ($: Engine, git: GitCommand, cwd: string) => {
   return message !== undefined && ATTRIBUTION.test(message) ? ATTRIBUTION_LINE : undefined
 }
 
+// Git refuses to move the branch a checkout holds unless told the repo has no checkout, or told to anyway.
+const checkoutReason = (git: GitCommand) => {
+  const options = optionsOf(git.args)
+  if (git.subcommand === 'fetch' && options.some(arg => arg === '--update-head-ok' || /^-[^-]*u/.test(arg)))
+    return CHECKOUT_BEHIND
+  if (git.subcommand !== 'config') return undefined
+  const at = options.findIndex(arg => arg.toLowerCase() === 'core.bare')
+  const value = at === -1 ? undefined : options[at + 1]?.toLowerCase()
+  return value !== undefined && ['true', 'yes', 'on', '1'].includes(value) ? CHECKOUT_BEHIND : undefined
+}
+
 const bashReason = async ($: Engine, command: string) => {
   if (!/\bgit\b/.test(command)) return undefined
   if (!(await projectGuardsGit($, await $.session.root()))) {
@@ -87,7 +101,7 @@ const bashReason = async ($: Engine, command: string) => {
   if (gits === undefined) return $.commandLine.gitSafetyReason(command)
   const cwd = await $.session.cwd()
   for (const git of gits) {
-    const reason = await commitReason($, git, cwd)
+    const reason = checkoutReason(git) ?? (await commitReason($, git, cwd))
     if (reason !== undefined) return reason
   }
   return undefined

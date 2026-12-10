@@ -4,5 +4,6 @@
   "description": "Shows each subagent's model on its agent row",
   "author": {
     "name": "Faran Ali"
-  }
+  },
+  "license": "MIT"
 }

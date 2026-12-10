@@ -5,5 +5,6 @@
   "types": "./types/index.d.ts",
   "author": {
     "name": "Faran Ali"
-  }
+  },
+  "license": "MIT"
 }
