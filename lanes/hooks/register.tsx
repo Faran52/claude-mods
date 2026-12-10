@@ -173,6 +173,18 @@ const liveAgents = async ($: Engine, p: Project, sonnet: boolean) =>
 // its slot from the check until it has started, so the cap holds for parallel calls too.
 const starting = { opus: 0, sonnet: 0 }
 
+// Whether the main loop's context has been measured since the last compaction, whether the compaction hook put the
+// record back itself, and whether the record is still owed.
+const record = { measured: false, restored: false, owed: false }
+
+const recordText = async ($: Engine, p: Project) => {
+  const [status, ledger] = await Promise.all([
+    readOr($, `${p.statusDir}STATUS.md`, '(STATUS.md unreadable)'),
+    readOr($, `${p.statusDir}LEDGER.md`, '(LEDGER.md unreadable)'),
+  ])
+  return `After compaction, resume from these as they stand now, not from the summary.\n\n${status}\n\n${ledger}`
+}
+
 const rowsIn = (markdown: string, section: string) => {
   const body = markdown.split(/^## /m).find(s => s.startsWith(section)) ?? ''
   return body.split('\n').filter(line => /^\| [A-Z]+-\d+/.test(line)).length
@@ -430,12 +442,30 @@ export const register: Register = on => {
     if (e.agentId !== undefined || done.messages === undefined) return done
     const p = await projectOf($)
     if (p === null) return done
-    const [status, ledger] = await Promise.all([
-      readOr($, `${p.statusDir}STATUS.md`, '(STATUS.md unreadable)'),
-      readOr($, `${p.statusDir}LEDGER.md`, '(LEDGER.md unreadable)'),
-    ])
-    const text = `After compaction, resume from these as they stand now, not from the summary.\n\n${status}\n\n${ledger}`
-    return { ...done, messages: [...done.messages, { role: 'user', text, toolUses: [] }] }
+    record.restored = true
+    return { ...done, messages: [...done.messages, { role: 'user', text: await recordText($, p), toolUses: [] }] }
+  })
+
+  // A plugin above this one can send session.compact on past the hook above. The main loop's first step after a
+  // compaction has no measured context yet, so that step marks the record as owed when the hook did not restore it.
+  on('turn.step', async function* ($, e, next) {
+    if (e.agentId === undefined) {
+      const { context } = await $.session.usage()
+      if (context.tokens === undefined && record.measured) record.owed = !record.restored
+      if (context.tokens === undefined) record.restored = false
+      record.measured = context.tokens !== undefined
+    }
+    return yield* next(e)
+  })
+
+  // The record owed after a compaction rides on the main loop's next tool result.
+  on('tool.call', async ($, e, next) => {
+    const ran = await next(e)
+    if (!record.owed || e.agentId !== undefined || ran.deny !== undefined) return ran
+    const p = await projectOf($)
+    if (p === null) return ran
+    record.owed = false
+    return { ...ran, context: [...(ran.context ?? []), await recordText($, p)] }
   })
 
   on('session.start', async ($, e, next) => {

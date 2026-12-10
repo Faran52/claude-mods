@@ -390,3 +390,26 @@ test('agents started side by side cannot pass the cap together', async ($, on) =
   expect(results.filter(r => r.result === 'ran').length).toBe(1)
   expect(results.filter(r => /already running/.test(r.deny ?? '')).length).toBe(1)
 })
+
+test('a compaction whose hook was skipped brings the record back on the next main tool result', async ($, on) => {
+  fakeProject(on)
+  const usage = { tokens: 50_000 as number | undefined }
+  on('session.usage', () => ({ value: { context: { tokens: usage.tokens } } as never }))
+  on('turn.step', async function* (_, e) {
+    yield* []
+    return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'tool_use' } as never
+  })
+  on('tool.call', { tool: 'Bash' }, () => ({ result: 'ran' }))
+  const step = async () => {
+    for await (const _ of $.turn.step({ turnId: 't', index: 0, model: 'm', messageCount: 1 })) void _
+  }
+  await step()
+  const before = await $.tool.call({ tool: 'Bash', command: 'ls' })
+  usage.tokens = undefined
+  await step()
+  const after = await $.tool.call({ tool: 'Bash', command: 'ls' })
+  const later = await $.tool.call({ tool: 'Bash', command: 'ls' })
+  expect(before.context ?? []).toEqual([])
+  expect((after.context ?? []).join('\n')).toContain('| L-2 | two |')
+  expect(later.context ?? []).toEqual([])
+})
