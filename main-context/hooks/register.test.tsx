@@ -5,12 +5,18 @@ import { expect, test } from 'claude-code/testing';
 const HINT = { plugin: 'engine', component: 'PromptHint', props: { isDraft: false, isWorking: false, hint: 'engine hint' }, surface: 'terminal' } as const;
 const COLOURS = { under: '#87af87', near: '#d7875f', over: '#d75f5f', model: '#87afd7' };
 
-type Session = { tokens: number | undefined; model: string; env: Record<string, string>; timers: number[] };
+type Session = { tokens: number | undefined; model: string; env: Record<string, string>; timers: number[]; compactAt?: number; breakdowns: number };
 
 const fakeSession = (on: On, given: Partial<Session> = {}): Session => {
-  const session: Session = { tokens: 12_345, model: 'claude-opus-5-5[1m]', env: {}, timers: [], ...given };
+  const session: Session = { tokens: 12_345, model: 'claude-opus-5-5[1m]', env: {}, timers: [], breakdowns: 0, ...given };
   on('session.start', (_, e) => ({ cwd: e.cwd }));
-  on('session.usage', () => ({ value: { startedAt: 0, context: { tokens: session.tokens, window: 200_000 }, rateLimits: [] } }));
+  on('session.usage', (_, e) => {
+    const context = { tokens: session.tokens, window: 200_000 };
+    if (e.breakdown === undefined) return { value: { startedAt: 0, context, rateLimits: [] } };
+    session.breakdowns += 1;
+    const breakdown = { isAutoCompactEnabled: session.compactAt !== undefined, autoCompactThreshold: session.compactAt };
+    return { value: { startedAt: 0, context: { ...context, breakdown }, rateLimits: [] } };
+  });
   on('session.model', () => ({ value: session.model }));
   on('env.get', (_, e) => ({ value: session.env[e.name] }));
   on('ui.status', () => ({ value: undefined }));
@@ -121,4 +127,21 @@ test('refreshes when the main turn ends', async ($, on) => {
   session.tokens = 50_000;
   await endTurn($);
   expect((await badgeOf($)).context?.text).toBe('[CTX 50K]');
+});
+
+test('shows the point auto-compaction runs at beside the context', async ($, on) => {
+  fakeSession(on, { tokens: 350_400, compactAt: 367_000 });
+  await start($);
+  expect((await badgeOf($)).context?.text).toBe('[CTX 350K/367K]');
+});
+
+test('reads the compaction point once per model, not on every refresh', async ($, on) => {
+  const session = fakeSession(on, { model: 'claude-haiku-5-5', compactAt: 180_000 });
+  await start($);
+  await endTurn($);
+  await endTurn($);
+  expect(session.breakdowns).toBe(1);
+  session.model = 'claude-fable-5-2';
+  await endTurn($);
+  expect(session.breakdowns).toBe(2);
 });
