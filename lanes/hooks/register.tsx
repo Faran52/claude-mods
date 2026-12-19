@@ -27,8 +27,8 @@ const KEPT = new Set(['LEDGER.md', 'STATUS.md'])
 const REDIRECT = /(>>?)\s*["']?([^\s"';&|<>]+)/g
 const COPYING = new Set(['cp', 'mv', 'install', 'rsync'])
 
-// Cursor and Roo read their own copies of the rules and skills; a commit is where a copy falls behind.
-const COPIES = [['.cursor/rules', '.mdc'], ['.roo/rules', '.md']] as const
+// Cursor reads its own copies of the rules and skills; a commit is where a copy falls behind.
+const COPIES = [['.cursor/rules', '.mdc']] as const
 
 type Project = {
   root: string
@@ -283,9 +283,8 @@ const repoDrift = async ($: Engine, repo: string, root: string) => {
         report.push(`${repo}: ${dir}/${e.name} has no .claude/rules/${e.name.slice(0, -ext.length)}.md`)
   for (const skill of (await listOr($, `${root}/.claude/skills`)).filter(e => e.kind === 'dir')) {
     const source = await treeOf($, `${root}/.claude/skills/${skill.name}`)
-    for (const tool of ['.cursor', '.roo'])
-      if (!sameTree(source, await treeOf($, `${root}/${tool}/skills/${skill.name}`)))
-        report.push(`${repo}: ${tool}/skills/${skill.name} differs from .claude/skills/${skill.name}`)
+    if (!sameTree(source, await treeOf($, `${root}/.cursor/skills/${skill.name}`)))
+      report.push(`${repo}: .cursor/skills/${skill.name} differs from .claude/skills/${skill.name}`)
   }
   return report
 }

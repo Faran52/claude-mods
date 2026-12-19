@@ -288,10 +288,8 @@ const fakeRules = (on: On, files: Record<string, string>) => {
 const IN_SYNC = {
   'ios/.claude/rules/naming.md': '---\nx: 1\n---\nUse camelCase.\n',
   'ios/.cursor/rules/naming.mdc': '---\nglobs: a\n---\nUse camelCase.\n',
-  'ios/.roo/rules/naming.md': 'Use camelCase.\n',
   'ios/.claude/skills/build/SKILL.md': 'build',
   'ios/.cursor/skills/build/SKILL.md': 'build',
-  'ios/.roo/skills/build/SKILL.md': 'build',
 }
 
 test('a commit with every copy in sync adds nothing', async ($, on) => {
@@ -304,23 +302,22 @@ test('a commit with every copy in sync adds nothing', async ($, on) => {
 test('a commit reports a changed, a missing and an orphaned copy', async ($, on) => {
   fakeRules(on, {
     ...IN_SYNC,
-    'ios/.roo/rules/naming.md': 'Use snake_case.\n',
+    'ios/.cursor/rules/naming.mdc': '---\nglobs: a\n---\nUse snake_case.\n',
     'ios/.claude/rules/tests.md': 'Ids only.\n',
-    'ios/.cursor/rules/tests.mdc': 'Ids only.\n',
     'ios/.cursor/rules/old.mdc': 'gone',
-    'ios/.roo/skills/build/SKILL.md': 'stale',
+    'ios/.cursor/skills/build/SKILL.md': 'stale',
   })
   const ran = await $.tool.call({ tool: 'Bash', command: 'lane.sh commit /tmp/m' })
   const text = (ran.context ?? []).join('\n')
-  expect(text).toContain('ios: .roo/rules/naming.md body differs')
-  expect(text).toContain('ios: missing .roo/rules/tests.md')
+  expect(text).toContain('ios: .cursor/rules/naming.mdc body differs')
+  expect(text).toContain('ios: missing .cursor/rules/tests.mdc')
   expect(text).toContain('ios: .cursor/rules/old.mdc has no .claude/rules/old.md')
-  expect(text).toContain('ios: .roo/skills/build differs')
-  expect(text).not.toContain('.cursor/skills/build')
+  expect(text).toContain('ios: .cursor/skills/build differs')
+  expect(text).not.toContain('.roo')
 })
 
 test('a command that is not a commit is not checked', async ($, on) => {
-  fakeRules(on, { ...IN_SYNC, 'ios/.roo/rules/naming.md': 'changed' })
+  fakeRules(on, { ...IN_SYNC, 'ios/.cursor/rules/naming.mdc': 'changed' })
   const ran = await $.tool.call({ tool: 'Bash', command: 'git status' })
   expect(ran.context ?? []).toEqual([])
 })
@@ -361,7 +358,7 @@ test('a lane may not read the status files; the main session may', async ($, on)
 })
 
 test('a commit in another repo or outside the listed ones is not walked', async ($, on) => {
-  fakeRules(on, { ...IN_SYNC, 'ios/.roo/rules/naming.md': 'changed' })
+  fakeRules(on, { ...IN_SYNC, 'ios/.cursor/rules/naming.mdc': 'changed' })
   const ran = await $.tool.call({ tool: 'Bash', command: 'git -C /elsewhere commit -F /tmp/m' })
   expect(ran.context ?? []).toEqual([])
 })
