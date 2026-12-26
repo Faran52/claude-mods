@@ -54,38 +54,16 @@ const addIsBanned = (arguments_: string[]): boolean => {
       return WHOLE_TREE.test(argument);
     }) || options
     .some((argument) => {
-      return isLongOption(argument, '--all', '--al'.length) || (/^-[^-]/u.test(argument) && argument.includes('A'));
+      return isLongOption(argument, '--all', '--a'.length) || (/^-[^-]/u.test(argument) && argument.includes('A'));
     });
 };
 
-// Short commit options that take a value: the rest of a cluster after one of them is that value.
-const COMMIT_VALUED_SHORT = new Set([
-  'm',
-  'F',
-  'c',
-  'C',
-  't',
-]);
-
-// `-n` is `--no-verify` for commit, alone or in a cluster such as `-anm`.
+// `-n` is `--no-verify` for commit, alone or in a cluster such as `-anm`; after an option that takes a value, the
+// rest of the cluster is that value.
 const hasShortNoVerify = (options: string[]): boolean => {
   return options
     .some((option) => {
-      if (!/^-[^-]/u.test(option)) {
-        return false;
-      }
-
-      for (const flag of option.slice(1)) {
-        if (flag === 'n') {
-          return true;
-        }
-
-        if (COMMIT_VALUED_SHORT.has(flag)) {
-          return false;
-        }
-      }
-
-      return false;
+      return /^-(?!-)[^CFcmt]*n/u.test(option);
     });
 };
 

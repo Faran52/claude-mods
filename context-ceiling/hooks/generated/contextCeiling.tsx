@@ -89,7 +89,8 @@ const ceilingsIn = (text: string): ReadonlyMap<string, number> => {
     const ceilings = new Map(Object.entries(parsed).filter(isCeiling));
 
     return ceilings;
-  } catch {
+  }
+  catch {
     return new Map();
   }
 };
@@ -104,14 +105,24 @@ const typedLimitsIn = async ($: EngineInterface, limits: Limits, agentId: string
   const ceilings = ceilingsIn(byType);
 
   // `"*"` is the ceiling of every type the table does not name.
-  const agent = (await $.agent.list()).find((listed) => listed.id === agentId);
+  const agents = await $.agent.list();
+  const agent = agents
+    .find((listed) => {
+      return listed.id === agentId;
+    });
   const tokens = agent === undefined ? undefined : ceilings.get(agent.type) ?? ceilings.get('*');
 
   if (tokens === undefined) {
     return limits;
   }
 
-  return { ...limits, warn: Math.max(tokens - TYPE_WARN_MARGIN, 1), ceiling: tokens };
+  const typed = {
+    ...limits,
+    warn: Math.max(tokens - TYPE_WARN_MARGIN, 1),
+    ceiling: tokens,
+  };
+
+  return typed;
 };
 
 export const limitsOf = (options: PluginOptions): Limits => {
@@ -189,7 +200,8 @@ const judge = async (
   next: (input: ToolCallInput) => Promise<ToolCallResult>,
   options: Limits,
 ): Promise<ToolCallResult> => {
-  const limits = await typedLimitsIn($, await limitsIn($, options, e.agentId === undefined), e.agentId);
+  const ownLimits = await limitsIn($, options, e.agentId === undefined);
+  const limits = await typedLimitsIn($, ownLimits, e.agentId);
   const loop = atom({
     plugin: 'context-ceiling',
     key: 'context',
@@ -248,9 +260,9 @@ const judge = async (
   }
 
   if (e.agentId === undefined && isPastWarn && !reading.isPastWarn && !isPastCeiling) {
-    const told = `Context is ${size}, past the ${sizeOf(limits.warn)} handoff point. Bring the handoff notes up to date `
-      + '(the handoff skill where the project has one), tell the user and suggest /clear, then keep working: do not stop '
-      + 'or wait for an answer, since auto-compaction carries the session on.';
+    const told = `Context is ${size}, past the ${sizeOf(limits.warn)} handoff point. Bring the handoff notes up to `
+      + 'date (the handoff skill where the project has one), tell the user and suggest /clear, then keep working: do '
+      + 'not stop or wait for an answer, since auto-compaction carries the session on.';
 
     return withContext(ran, told);
   }
