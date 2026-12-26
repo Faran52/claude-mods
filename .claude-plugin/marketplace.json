@@ -25,6 +25,11 @@
       "description": "Coordinator and lane-agent rules for projects that keep a .claude/status ledger"
     },
     {
+      "name": "ci-band",
+      "source": "./ci-band",
+      "description": "Shows the default branch's latest GitHub Actions runs above the prompt"
+    },
+    {
       "name": "context-ceiling",
       "source": "./context-ceiling",
       "description": "Holds subagents under a context ceiling and warns the main session, for projects without the linteljs plugin"

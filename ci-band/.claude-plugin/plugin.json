@@ -1,0 +1,15 @@
+{
+  "name": "ci-band",
+  "version": "0.1.0",
+  "description": "Shows the default branch's latest GitHub Actions runs, and whether Actions is up, above the prompt",
+  "types": "./types/index.d.ts",
+  "network": {
+    "hosts": [
+      "www.githubstatus.com"
+    ]
+  },
+  "author": {
+    "name": "Faran Ali"
+  },
+  "license": "MIT"
+}
