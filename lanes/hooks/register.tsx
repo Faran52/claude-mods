@@ -281,6 +281,8 @@ const repoDrift = async ($: Engine, repo: string, root: string) => {
     for (const e of await listOr($, `${root}/${dir}`))
       if (e.kind === 'file' && e.name.endsWith(ext) && !names.has(e.name.slice(0, -ext.length)))
         report.push(`${repo}: ${dir}/${e.name} has no .claude/rules/${e.name.slice(0, -ext.length)}.md`)
+  // Cursor reads .claude/skills itself, so a repo without copies has nothing to fall behind.
+  if ((await listOr($, `${root}/.cursor/skills`)).length === 0) return report
   for (const skill of (await listOr($, `${root}/.claude/skills`)).filter(e => e.kind === 'dir')) {
     const source = await treeOf($, `${root}/.claude/skills/${skill.name}`)
     if (!sameTree(source, await treeOf($, `${root}/.cursor/skills/${skill.name}`)))

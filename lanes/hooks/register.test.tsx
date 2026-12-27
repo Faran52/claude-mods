@@ -316,6 +316,13 @@ test('a commit reports a changed, a missing and an orphaned copy', async ($, on)
   expect(text).not.toContain('.roo')
 })
 
+test('a repo without skill copies is in sync', async ($, on) => {
+  const { 'ios/.cursor/skills/build/SKILL.md': _, ...noCopies } = IN_SYNC
+  fakeRules(on, noCopies)
+  const ran = await $.tool.call({ tool: 'Bash', command: 'git -C . commit -F /tmp/m' })
+  expect(ran.context ?? []).toEqual([])
+})
+
 test('a command that is not a commit is not checked', async ($, on) => {
   fakeRules(on, { ...IN_SYNC, 'ios/.cursor/rules/naming.mdc': 'changed' })
   const ran = await $.tool.call({ tool: 'Bash', command: 'git status' })
