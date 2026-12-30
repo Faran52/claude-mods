@@ -25,6 +25,9 @@ interface Limits {
 // The main loop carries no agent id.
 const MAIN = 'main';
 
+// The tool a subagent returns its report through, never refused: the work would be lost with it.
+const REPORT_TOOL = 'SubagentHandback';
+
 const UNREAD: ContextReading = {
   tokens: 0,
   isPastWarn: false,
@@ -212,20 +215,24 @@ const judge = async (
   const isPastCeiling = reading.tokens >= limits.ceiling;
   const size = sizeOf(reading.tokens);
   const ceiling = sizeOf(limits.ceiling);
-  // Dropping back under the ceiling resets the count.
-  const spent = isPastCeiling ? reading.wrapUpCalls : 0;
-  const isWrapUp = e.agentId !== undefined && isPastCeiling && spent < limits.wrapUpCalls;
+  let spent = 0;
 
+  // Counted inside the update, so calls running at once take one each.
   await update($, loop, (current) => {
+    // Dropping back under the ceiling resets the count.
+    spent = isPastCeiling ? current.wrapUpCalls : 0;
+
     const seen = {
       ...current,
       isPastWarn,
       isPastCeiling,
-      wrapUpCalls: isWrapUp ? spent + 1 : spent,
+      wrapUpCalls: e.agentId !== undefined && isPastCeiling ? Math.min(spent + 1, limits.wrapUpCalls) : spent,
     };
 
     return seen;
   });
+
+  const isWrapUp = spent < limits.wrapUpCalls;
 
   const isFirstPastCeiling = isPastCeiling && !reading.isPastCeiling;
 
@@ -306,7 +313,10 @@ export const registerContextCeiling = (on: On, options: PluginOptions): void => 
   });
 
   on('tool.call', ($, e, next) => {
-    return judge($, e, next, limits);
+    // Widened: the engine's tool table does not list every tool.
+    const tool: string = e.tool;
+
+    return tool === REPORT_TOOL ? next(e) : judge($, e, next, limits);
   })
     // A failed guard refuses a subagent's call, never the main session's, which would lock the user out.
     .catch(($, e, next) => {
