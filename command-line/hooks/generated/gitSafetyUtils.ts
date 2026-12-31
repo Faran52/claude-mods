@@ -44,7 +44,8 @@ const HOOKS_OFF = '`HUSKY=0` and moving `core.hooksPath` are banned: they skip t
 const UNREADABLE_REASON = 'The git safety guard could not read this command, so it cannot rule out a banned git '
   + 'operation (stash, reset, --no-verify, --amend, add -A). Run git on its own line, without a substitution in a '
   + 'command that writes (a commit message in double quotes may hold one), unbalanced quotes, shells nested deeper '
-  + 'than eight, or PowerShell subexpressions and Start-Process around it.';
+  + 'than eight, or PowerShell subexpressions and Start-Process around it. For `git add`, name each path in the '
+  + 'command: `git add <path>...`.';
 
 const beforeSeparator = (arguments_: string[]): string[] => {
   const separator = arguments_.indexOf('--');
