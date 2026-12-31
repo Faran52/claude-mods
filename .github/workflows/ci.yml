@@ -1,0 +1,26 @@
+# Fails when a file generated from linteljs differs from linteljs's main branch. Push linteljs first: a change
+# made there alone shows up on the next push here, or on a run started by hand.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generated:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: Faran52/linteljs
+          path: .linteljs
+
+      - name: Check the generated files against linteljs
+        run: sh scripts/sync-command-line.sh --check .linteljs

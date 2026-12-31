@@ -25,3 +25,4 @@ Claude Code mods: hooks modules that check and shape what Claude does. Each fold
 
 `command-line/hooks/generated/` and `context-ceiling/hooks/generated/` are written from linteljs, their one source,
 by `scripts/sync-command-line.sh`. Change them in linteljs, then run the script; `--check` fails when one differs.
+CI runs that check on every push here, against linteljs's main branch, so push linteljs first.
